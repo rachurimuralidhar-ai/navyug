@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Navayug — Build Your Own Era</title>
+    <meta name="description" content="Navayug - The Civilisation Builder. Build your own era in this endless merge tycoon world.">
+    <meta name="theme-color" content="#2d3748">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="manifest" href="/manifest.json">
+</head>
+<body>
+    <!-- Auth Screen -->
+    <div id="screen-auth" class="screen auth-screen">
+        <div class="auth-container">
+            <div class="auth-header">
+                <div class="subtitle">THE CIVILISATION BUILDER</div>
+                <h1>NAVAYUG</h1>
+                <div class="tagline">BUILD YOUR OWN ERA</div>
+                <div class="slogan">ONE WORLD · ENDLESS POSSIBILITIES</div>
+            </div>
+
+            <!-- Login Form -->
+            <form id="form-login" class="auth-form active">
+                <h2>Welcome Back</h2>
+                <div class="form-group">
+                    <label for="login-username">Username</label>
+                    <input type="text" id="login-username" name="username" required minlength="3" maxlength="50" autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" name="password" required minlength="8" autocomplete="current-password">
+                </div>
+                <button type="submit" class="btn auth-submit">Login</button>
+                <div class="auth-toggle">
+                    Don't have an account? <a href="#" class="auth-toggle-link" data-target="register">Register</a>
+                </div>
+            </form>
+
+            <!-- Register Form -->
+            <form id="form-register" class="auth-form">
+                <h2>Create Account</h2>
+                <div class="form-group">
+                    <label for="register-username">Username</label>
+                    <input type="text" id="register-username" name="username" required minlength="3" maxlength="50" autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="register-email">Email</label>
+                    <input type="email" id="register-email" name="email" required autocomplete="email">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="register-password">Password</label>
+                        <input type="password" id="register-password" name="password" required minlength="8" autocomplete="new-password">
+                    </div>
+                    <div class="form-group">
+                        <label for="register-confirm">Confirm Password</label>
+                        <input type="password" id="register-confirm" name="confirm_password" required minlength="8" autocomplete="new-password">
+                    </div>
+                </div>
+                <button type="submit" class="btn auth-submit">Create Account</button>
+                <div class="auth-toggle">
+                    Already have an account? <a href="#" class="auth-toggle-link" data-target="login">Login</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="screen-game" class="screen game-screen">
+        <header class="game-header">
+            <div class="game-title">Navayug</div>
+            <div class="header-resources">
+                <div class="header-resource">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#d69e2e" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M12 6v6l4 2"/>
+                    </svg>
+                    <span id="gold-count">0</span>
+                </div>
+                <div class="header-resource">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#68d391" stroke-width="2">
+                        <path d="M6 3h12l4 9H2L6 3z"/>
+                        <path d="M12 12V6"/>
+                    </svg>
+                    <span id="gem-count">0</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-secondary" data-panel="shop">🏪 Shop</button>
+                <button class="btn btn-secondary" data-panel="upgrades">⬆️ Upgrades</button>
+                <button class="btn btn-secondary" data-panel="missions">📋 Missions</button>
+                <button class="btn btn-secondary" data-panel="achievements">🏆 Achievements</button>
+                <button class="btn btn-secondary" data-panel="friends">👥 Friends</button>
+                <button class="btn btn-secondary" data-panel="leaderboard">🏅 Leaderboard</button>
+                <button class="btn btn-secondary" data-panel="profile">👤 Profile</button>
+                <button class="btn btn-danger" id="logout-btn">Logout</button>
+            </div>
+        </header>
+
+        <!-- Phaser Canvas Container -->
+        <div id="phaser-canvas-container" style="flex: 1; position: relative; width: 100%;">
+            <canvas id="phaser-canvas"></canvas>
+        </div>
+
+        <!-- Bottom Panels (Mobile) -->
+        <div id="panel-shop" class="ui-panel side-panel bottom-panel" style="right: 0; left: auto; width: 320px;">
+            <div id="panel-shop-content"></div>
+        </div>
+
+        <div id="panel-upgrades" class="ui-panel side-panel bottom-panel" style="right: 0; left: auto; width: 320px;">
+            <div id="panel-upgrades-content"></div>
+        </div>
+
+        <div id="panel-missions" class="ui-panel side-panel bottom-panel" style="right: 0; left: auto; width: 320px;">
+            <div id="panel-missions-content"></div>
+        </div>
+
+        <div id="panel-achievements" class="ui-panel side-panel bottom-panel" style="right: 0; left: auto; width: 320px;">
+            <div id="panel-achievements-content"></div>
+        </div>
+
+        <div id="panel-friends" class="ui-panel side-panel bottom-panel" style="right: 0; left: auto; width: 320px;">
+            <div id="panel-friends-content"></div>
+        </div>
+
+        <div id="panel-leaderboard" class="ui-panel side-panel bottom-panel" style="right: 0; left: auto; width: 320px;">
+            <div id="panel-leaderboard-content"></div>
+        </div>
+
+        <div id="panel-settings" class="ui-panel side-panel bottom-panel" style="right: 0; left: auto; width: 320px;">
+            <div id="panel-settings-content"></div>
+        </div>
+
+        <div id="panel-profile" class="ui-panel side-panel bottom-panel" style="right: 0; left: auto; width: 320px;">
+            <div id="panel-profile-content"></div>
+        </div>
+
+        <!-- Build Menu (Right-click on tile) -->
+        <div id="build-menu">
+            <div class="build-menu-item" onclick="buyBuilding('gold_mine')">
+                <span class="build-menu-name">Gold Mine</span>
+                <span class="build-menu-cost">50 Gold</span>
+            </div>
+            <div class="build-menu-item" onclick="buyBuilding('lumber_mill')">
+                <span class="build-menu-name">Lumber Mill</span>
+                <span class="build-menu-cost">100 Gold</span>
+            </div>
+            <div class="build-menu-item" onclick="buyBuilding('stone_quarry')">
+                <span class="build-menu-name">Stone Quarry</span>
+                <span class="build-menu-cost">250 Gold</span>
+            </div>
+            <div class="build-menu-item" onclick="buyBuilding('factory')">
+                <span class="build-menu-name">Factory</span>
+                <span class="build-menu-cost">1000 Gold</span>
+            </div>
+            <div class="build-menu-item" onclick="buyBuilding('bank')">
+                <span class="build-menu-name">Bank</span>
+                <span class="build-menu-cost">5000 Gold</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Offline Gains Modal -->
+    <div id="offline-modal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Welcome Back!</h3>
+                <button class="modal-close" id="close-offline-modal">&times;</button>
+            </div>
+            <div class="offline-gains" id="offline-gains-content"></div>
+            <button class="btn" style="width: 100%; margin-top: 16px;" id="close-offline-modal-btn">Continue</button>
+        </div>
+    </div>
+
+    <script src="/js/vendor/phaser.min.js"></script>
+    <script type="module" src="/js/api.js"></script>
+    <script type="module" src="/js/game.js"></script>
+    <script type="module" src="/js/ui.js"></script>
+    <script>
+        // Initialize UI first - it will handle auth and start game
+        // gameInit() is called from ui.js after successful auth
+    </script>
+</body>
+</html>
