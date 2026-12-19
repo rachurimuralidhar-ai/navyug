@@ -1,0 +1,7 @@
+<svg width="192" height="192" viewBox="0 0 192 192" xmlns="http://www.w3.org/2000/svg">
+  <rect width="192" height="192" rx="24" fill="#2d3748"/>
+  <circle cx="96" cy="80" r="40" fill="#68d391"/>
+  <path d="M96 40V80L120 100" stroke="white" stroke-width="8" stroke-linecap="round" fill="none"/>
+  <rect x="56" y="130" width="80" height="40" rx="8" fill="#d69e2e"/>
+  <text x="96" y="158" text-anchor="middle" fill="white" font-size="24" font-weight="bold" font-family="system-ui">EMPIRE</text>
+</svg>

@@ -1,0 +1,79 @@
+# Merge Empire — Local Development Stack
+version: "3.8"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: merge-empire-db
+    environment:
+      POSTGRES_USER: merge
+      POSTGRES_PASSWORD: merge
+      POSTGRES_DB: merge_empire
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U merge -d merge_empire"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: merge-empire-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: merge-empire-api
+    environment:
+      DATABASE_URL: postgresql+psycopg2://merge:merge@postgres:5432/merge_empire
+      REDIS_URL: redis://redis:6379/0
+      SECRET_KEY: ${SECRET_KEY:-dev-secret-change-me-32-chars-min}
+      ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: 15
+      REFRESH_TOKEN_EXPIRE_DAYS: 7
+      MAX_OFFLINE_HOURS: 48
+      ENVIRONMENT: development
+      CORS_ORIGINS: http://localhost:3000,http://localhost:8080
+      ENABLE_LEADERBOARD: "true"
+      ENABLE_FRIENDS: "true"
+      ENABLE_OFFLINE_PRODUCTION: "true"
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./backend/app:/home/app/app
+      - ./backend/alembic:/home/app/alembic
+    command: >
+      sh -c "alembic upgrade head && uvicorn app:create_app --factory --host 0.0.0.0 --port 8000 --reload"
+
+  frontend:
+    image: nginx:alpine
+    container_name: merge-empire-web
+    ports:
+      - "3000:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  redis_data:
