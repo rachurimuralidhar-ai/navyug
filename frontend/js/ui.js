@@ -4,7 +4,11 @@
 import { apiPostAuth, apiGetAuth, showToast } from './api.js';
 import { gameInit } from './game.js';
 
-const API_BASE = '/api';
+// Read API_BASE from meta tag (same logic as api.js), fallback to /api
+const API_BASE = (() => {
+    const meta = document.querySelector('meta[name="api-base"]');
+    return meta ? meta.getAttribute('content') : '/api';
+})();
 
 let currentScreen = 'loading';
 let currentUser = null;

@@ -9,6 +9,16 @@
     <meta name="api-base" content="https://navayug.onrender.com/api">
     <meta name="ws-base" content="wss://navayug.onrender.com/ws">
     <link rel="stylesheet" href="/css/style.css">
+    <!-- Wake up sleeping Render backend on page load -->
+    <script>
+        (function() {
+            const meta = document.querySelector('meta[name="api-base"]');
+            if (meta) {
+                const base = meta.getAttribute('content').replace(/\/api$/, '');
+                try { fetch(base + '/health', {mode: 'no-cors'}); } catch(e) {}
+            }
+        })();
+    </script>
     <link rel="manifest" href="/manifest.json">
 </head>
 <body>
