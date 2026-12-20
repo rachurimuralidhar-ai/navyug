@@ -252,3 +252,14 @@ def logout(
             pass  # invalid token at logout is not an error — nothing to revoke
 
     return {"success": True, "message": "Logged out", "revoked_sessions": revoked}
+
+
+@router.get("/me", summary="Get current authenticated user profile")
+def get_me(current_user: User = Depends(get_current_user)):
+    """Return the profile of the currently authenticated user."""
+    return {
+        "id": str(current_user.id),
+        "username": current_user.username,
+        "email": current_user.email,
+    }
+
