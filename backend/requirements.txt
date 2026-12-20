@@ -2,7 +2,7 @@
 fastapi>=0.110.0
 uvicorn[standard]>=0.30.0
 sqlalchemy>=2.0.30
-psycopg[binary]>=3.0  # PostgreSQL adapter for production on Render
+psycopg2-binary>=2.9.9  # PostgreSQL adapter for production on Render
 alembic>=1.13.0
 passlib[argon2]>=1.7.4
 python-jose[cryptography]>=3.3.0
