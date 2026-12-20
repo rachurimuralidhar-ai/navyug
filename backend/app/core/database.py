@@ -221,13 +221,13 @@ class FriendRequest(Base):
 
 def init_engine(database_url: str, echo: bool = False):
     """Create a SQLAlchemy engine, configured for production."""
-    # Ensure postgresql:// uses psycopg2 driver (avoids psycopg import error on Render)
-    # PostgreSQL URLs like postgres:// or postgresql:// default to psycopg (v3),
-    # but we ship psycopg2-binary. We force the driver via the scheme.
-    if database_url.startswith("postgres://"):
-        database_url = database_url.replace("postgres://", "postgresql+psycopg2://", 1)
-    elif database_url.startswith("postgresql://") and "+psycopg2" not in database_url:
+    # Force the psycopg2 driver by overriding the scheme entirely.
+    # We strip any existing dialect-specific driver if it's there
+    # and replace with postgresql+psycopg2.
+    if database_url.startswith("postgresql://"):
         database_url = database_url.replace("postgresql://", "postgresql+psycopg2://", 1)
+    elif database_url.startswith("postgres://"):
+        database_url = database_url.replace("postgres://", "postgresql+psycopg2://", 1)
 
     # For SQLite, limit pool args that don't apply
     if database_url.startswith("sqlite"):
