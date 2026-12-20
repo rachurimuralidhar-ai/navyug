@@ -46,7 +46,7 @@ services:
       REFRESH_TOKEN_EXPIRE_DAYS: 7
       MAX_OFFLINE_HOURS: 48
       ENVIRONMENT: development
-      CORS_ORIGINS: http://localhost:3000,http://localhost:8080
+      CORS_ORIGINS: '["http://localhost:3000","http://localhost:8080"]'
       ENABLE_LEADERBOARD: "true"
       ENABLE_FRIENDS: "true"
       ENABLE_OFFLINE_PRODUCTION: "true"

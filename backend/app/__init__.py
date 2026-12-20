@@ -7,6 +7,13 @@ def create_app():
     from fastapi import FastAPI
     from fastapi.middleware.cors import CORSMiddleware
 
+    # Create all database tables on startup so Render works without Alembic
+    # (backend/alembic has no env.py, so migrations cannot be used).
+    from app.core.database import Base, engine
+    import os
+    if os.environ.get("AUTO_CREATE_TABLES", "true").lower() != "false":
+        Base.metadata.create_all(engine)
+
     app = FastAPI(
         title="Merge Empire API",
         version="0.1.0",
