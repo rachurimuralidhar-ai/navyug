@@ -70,57 +70,6 @@ class User(Base):
     )
 
 
-# ============================================================
-# Engine + Session factories
-# ============================================================
-
-def init_engine(database_url: str, echo: bool = False):
-    """Create a SQLAlchemy engine, configured for production."""
-    # For SQLite, limit pool args that don't apply
-    if database_url.startswith("sqlite"):
-        engine = create_engine(
-            database_url,
-            echo=echo,
-            future=True,
-            pool_pre_ping=True,
-            pool_size=5,
-            pool_recycle=3600,
-        )
-    else:
-        engine = create_engine(
-            database_url,
-            echo=echo,
-            future=True,
-            pool_pre_ping=True,
-            pool_size=10,
-            max_overflow=20,
-            pool_recycle=3600,
-        )
-    return engine
-
-
-def init_sessionmaker(engine):
-    """Create a sessionmaker bound to the given engine."""
-    return sessionmaker(engine, class_=Session, expire_on_commit=False)
-
-
-from app.core.config import settings
-
-# Global engine and sessionmaker
-engine = init_engine(settings.database_url)
-SessionLocal = init_sessionmaker(engine)
-
-def get_session():
-    """Dependency for getting a database session."""
-    session = SessionLocal()
-    try:
-        yield session
-    finally:
-        session.close()
-
-# Alias for compatibility if needed
-get_db = get_session
-
 class UserSession(Base):
     """Refresh token session row — used if refresh tokens are stored in DB."""
     __tablename__ = "sessions"
@@ -272,6 +221,13 @@ class FriendRequest(Base):
 
 def init_engine(database_url: str, echo: bool = False):
     """Create a SQLAlchemy engine, configured for production."""
+    # Ensure postgresql:// uses psycopg2 driver (avoids psycopg import error on Render)
+    # PostgreSQL URLs like postgres:// or postgresql:// default to psycopg (v3), but we ship psycopg2-binary
+    if database_url.startswith("postgres://"):
+        database_url = database_url.replace("postgres://", "postgresql+psycopg2://", 1)
+    elif database_url.startswith("postgresql://") and "+psycopg" not in database_url:
+        database_url = database_url.replace("postgresql://", "postgresql+psycopg2://", 1)
+
     # For SQLite, limit pool args that don't apply
     if database_url.startswith("sqlite"):
         engine = create_engine(
@@ -298,6 +254,28 @@ def init_engine(database_url: str, echo: bool = False):
 def init_sessionmaker(engine):
     """Create a sessionmaker bound to the given engine."""
     return sessionmaker(engine, class_=Session, expire_on_commit=False)
+
+
+# ============================================================
+# Global initialization
+# ============================================================
+
+from app.core.config import settings
+
+# Global engine and sessionmaker
+engine = init_engine(settings.database_url)
+SessionLocal = init_sessionmaker(engine)
+
+def get_session():
+    """Dependency for getting a database session."""
+    session = SessionLocal()
+    try:
+        yield session
+    finally:
+        session.close()
+
+# Alias for compatibility if needed
+get_db = get_session
 
 
 # ============================================================
@@ -475,4 +453,3 @@ def load_catalog_dicts(db: Session) -> tuple[dict[str, dict], dict[str, dict]]:
         for ut in db.execute(select(UpgradeType)).scalars()
     }
     return buildings, upgrades
-
