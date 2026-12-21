@@ -1,5 +1,6 @@
 """Mission endpoints: catalog, progress, complete (auth-protected)."""
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.api.auth import get_current_user
@@ -124,4 +125,22 @@ async def complete_mission(
         "success": True,
         "reward_gold": mission.reward_gold,
         "new_total_gold": gold,
+        "reward_granted": {"gold": mission.reward_gold},
     }
+
+
+class CompleteMissionBody(BaseModel):
+    mission_id: int
+
+
+@router.post("/complete", summary="Complete a mission (id in body, used by web client)")
+async def complete_mission_body(
+    payload: CompleteMissionBody,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_session),
+):
+    """Alternative complete using request body instead of path param (web client)."""
+    result = await complete_mission(
+        payload.mission_id, user, db
+    )
+    return result

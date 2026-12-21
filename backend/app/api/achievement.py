@@ -1,5 +1,6 @@
 """Achievement endpoints: catalog, my achievements, claim (auth-protected)."""
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from datetime import datetime, timezone
@@ -129,4 +130,22 @@ async def claim_achievement(
         "success": True,
         "reward_gold": achievement.reward_gold,
         "new_total_gold": gold,
+        "reward_granted": {"gold": achievement.reward_gold},
     }
+
+
+class ClaimAchievementBody(BaseModel):
+    achievement_id: int
+
+
+@router.post("/claim", summary="Claim achievement (id in body, used by web client)")
+async def claim_achievement_body(
+    payload: ClaimAchievementBody,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_session),
+):
+    """Alternative claim using request body instead of path param (web client)."""
+    result = await claim_achievement(
+        payload.achievement_id, user, db
+    )
+    return result

@@ -7,7 +7,7 @@ syncs). Client payloads carry intent only — never authoritative numbers.
 from datetime import datetime, timezone
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Body, Depends
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -113,6 +113,16 @@ async def get_state_root(
     return _state_response(state, gained, offline_hrs, rates)
 
 
+@router.get("/sync", summary="Get caller's game state (frontend alias)", tags=["game"])
+async def sync_state(
+    db: Session = Depends(get_session),
+    user: User = Depends(get_current_user),
+):
+    """Alias used by the web client; same as GET /game_state/."""
+    state, gained, offline_hrs, rates = _accrue_and_sync(db, user)
+    return _state_response(state, gained, offline_hrs, rates)
+
+
 @router.get("/{user_id}", summary="Get player game state", tags=["game"])
 async def get_state(
     user_id: str,
@@ -178,3 +188,17 @@ async def save_state(
         "production_per_second": rates,
         "buildings": state.buildings,
     }
+
+
+@router.post("/save", summary="Save game state (flat client payload)", tags=["game"])
+async def save_state_flat(
+    payload: dict[str, Any] = Body(default_factory=dict),
+    db: Session = Depends(get_session),
+    user: User = Depends(get_current_user),
+):
+    """The web client posts {buildings, upgrades, ...} directly to /save.
+
+    Wrap it into the legacy {state: ...} shape and reuse the authoritative
+    save logic (resources in the payload are still ignored).
+    """
+    return await save_state(str(user.id), SaveStateRequest(state=payload), db, user)

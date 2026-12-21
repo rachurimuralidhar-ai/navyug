@@ -73,7 +73,8 @@ async def global_leaderboard(
             "rank": i + 1,
             "user_id": e["user_id"],
             "username": usernames.get(e["user_id"], "Unknown"),
-            "gold": e["total_gold"]
+            "gold": e["total_gold"],
+            "total_gold": e["total_gold"]
         })
 
     return {"leaderboard": leaderboard, "type": "global", "limit": limit}
@@ -141,7 +142,8 @@ async def friends_leaderboard(
             "rank": i + 1,
             "user_id": e["user_id"],
             "username": usernames.get(e["user_id"], "Unknown"),
-            "gold": e["total_gold"]
+            "gold": e["total_gold"],
+            "total_gold": e["total_gold"]
         }
         for i, e in enumerate(entries[:limit])
     ]
