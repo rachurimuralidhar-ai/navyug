@@ -20,6 +20,34 @@ from app.core.database import (
 router = APIRouter(tags=["building"])
 
 
+@router.get("/catalog", summary="Get building catalog", tags=["building"])
+async def get_building_catalog(
+    db: Session = Depends(get_session),
+):
+    """Return all available building types with their properties."""
+    ensure_catalog_rows(db)
+    stmt = select(BuildingType)
+    result = db.execute(stmt)
+    buildings = result.scalars().all()
+
+    return {
+        "buildings": [
+            {
+                "id": bt.name,
+                "name": bt.name.replace("_", " ").title(),
+                "description": f"Produces {bt.base_production} gold/second",
+                "base_cost": bt.base_cost,
+                "base_production": bt.base_production,
+                "production_multiplier": bt.production_multiplier,
+                "produces_resource": bt.produces_resource,
+                "cost_multiplier": bt.cost_multiplier,
+                "max_level": bt.max_level,
+            }
+            for bt in buildings
+        ]
+    }
+
+
 class BuyBuildingRequest(BaseModel):
     building_type: str = Field(min_length=1, max_length=50)
 
