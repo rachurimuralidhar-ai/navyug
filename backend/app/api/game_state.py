@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.api.auth import get_current_user
 from app.core.config import settings
 from app.core.database import (
+    BuildingType,
     GameState,
     User,
     get_or_create_state,
@@ -37,7 +38,7 @@ class SaveStateRequest(BaseModel):
 def _accrue_and_sync(
     db: Session,
     user: User,
-) -> tuple[GameState, dict[str, float]]:
+) -> tuple[GameState, dict[str, float], float, dict[str, float]]:
     """Load state and bring resources up to now via server-side recompute.
 
     Single accrual point: every read/save path funnels through here, so
@@ -48,14 +49,17 @@ def _accrue_and_sync(
     state = get_or_create_state(db, user.id)
     now = datetime.now(timezone.utc)
     gained: dict[str, float] = {}
+    capped_secs = 0.0
+    rates: dict[str, float] = {}
+
+    buildings_catalog, upgrades_catalog = load_catalog_dicts(db)
+    upgrade_mult = upgrade_multiplier_for(state.upgrades or {}, upgrades_catalog)
+    rates = total_production_per_second(
+        state.buildings or [], buildings_catalog, upgrade_mult
+    )
 
     if settings.enable_offline_production and state.last_seen_at is not None:
-        buildings_catalog, upgrades_catalog = load_catalog_dicts(db)
-        upgrade_mult = upgrade_multiplier_for(state.upgrades or {}, upgrades_catalog)
-        rates = total_production_per_second(
-            state.buildings or [], buildings_catalog, upgrade_mult
-        )
-        gained, _capped_secs = offline_accrual(
+        gained, capped_secs = offline_accrual(
             rates,
             state.last_seen_at,
             now=now,
@@ -76,10 +80,10 @@ def _accrue_and_sync(
     db.commit()
     db.refresh(state)
 
-    return state, gained
+    return state, gained, capped_secs / 3600.0, rates
 
 
-def _state_response(state: GameState, offline_gained: dict[str, float] | None = None) -> dict:
+def _state_response(state: GameState, offline_gained: dict[str, float] | None = None, offline_hours: float = 0.0, production_rates: dict[str, float] | None = None) -> dict:
     return {
         "id": str(state.id),
         "user_id": str(state.user_id),
@@ -94,6 +98,8 @@ def _state_response(state: GameState, offline_gained: dict[str, float] | None = 
         "missions": state.missions,
         "friends": state.friends,
         "offline_gained": offline_gained or {},
+        "offline_hours": offline_hours,
+        "production_per_second": production_rates or {"gold": 0.0, "gems": 0.0},
     }
 
 
@@ -103,8 +109,8 @@ async def get_state_root(
     user: User = Depends(get_current_user),
 ):
     """Return the authenticated player's game state (token defines identity)."""
-    state, gained = _accrue_and_sync(db, user)
-    return _state_response(state, gained)
+    state, gained, offline_hrs, rates = _accrue_and_sync(db, user)
+    return _state_response(state, gained, offline_hrs, rates)
 
 
 @router.get("/{user_id}", summary="Get player game state", tags=["game"])
@@ -119,8 +125,8 @@ async def get_state(
     is accepted for client convenience (legacy/placeholder ids like "123")
     but is never trusted for authorization.
     """
-    state, gained = _accrue_and_sync(db, user)
-    return _state_response(state, gained)
+    state, gained, offline_hrs, rates = _accrue_and_sync(db, user)
+    return _state_response(state, gained, offline_hrs, rates)
 
 
 @router.post("/{user_id}/save", summary="Save / sync game state", tags=["game"])
@@ -139,7 +145,7 @@ async def save_state(
     Structural state (buildings, upgrades, inventory, achievements, missions, friends)
     IS persisted from the client payload so the game can save progress.
     """
-    state, gained = _accrue_and_sync(db, user)
+    state, gained, offline_hrs, rates = _accrue_and_sync(db, user)
 
     # Persist structural state from client payload (if any) — resources are IGNORED
     if isinstance(payload.state, dict):
@@ -166,6 +172,9 @@ async def save_state(
         "new_version": state.version,
         "last_seen_at": state.last_seen_at.isoformat() if state.last_seen_at else None,
         "resources": state.total_resources,
+        "total_resources": state.total_resources,
         "offline_gained": gained,
+        "offline_hours": offline_hrs,
+        "production_per_second": rates,
         "buildings": state.buildings,
     }

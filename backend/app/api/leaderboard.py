@@ -48,7 +48,17 @@ async def global_leaderboard(
     db: Session = Depends(get_session),
 ):
     """Top players by server-computed gold. No client-submitted scores exist."""
+    from app.core.database import User
+
     states = _latest_states_per_user(db)
+
+    # Build a map of user_id -> username
+    user_ids = list(set(str(s.user_id) for s in states))
+    usernames = {}
+    for uid in user_ids:
+        user = db.execute(select(User).where(User.id == uid)).scalar_one_or_none()
+        if user:
+            usernames[uid] = user.username
 
     entries = [
         {"user_id": str(s.user_id), "total_gold": _gold_of(s), "created_at": s.created_at}
@@ -59,9 +69,12 @@ async def global_leaderboard(
 
     leaderboard = []
     for i, e in enumerate(entries[:limit]):
-        leaderboard.append(
-            {"rank": i + 1, "user_id": e["user_id"], "total_gold": e["total_gold"]}
-        )
+        leaderboard.append({
+            "rank": i + 1,
+            "user_id": e["user_id"],
+            "username": usernames.get(e["user_id"], "Unknown"),
+            "gold": e["total_gold"]
+        })
 
     return {"leaderboard": leaderboard, "type": "global", "limit": limit}
 
@@ -92,6 +105,13 @@ async def friends_leaderboard(
     ]
 
     participant_ids = [str(user.id)] + friend_ids
+    # Build user_id -> username map
+    usernames = {str(user.id): user.username}
+    for fid in friend_ids:
+        fu = db.execute(select(User).where(User.id == fid)).scalar_one_or_none()
+        if fu:
+            usernames[str(fid)] = fu.username
+
     # Get latest state per participant
     states = db.execute(
         select(GameState)
@@ -117,7 +137,12 @@ async def friends_leaderboard(
     entries.sort(key=lambda e: (-e["total_gold"], e["created_at"]))
 
     leaderboard = [
-        {"rank": i + 1, "user_id": e["user_id"], "total_gold": e["total_gold"]}
+        {
+            "rank": i + 1,
+            "user_id": e["user_id"],
+            "username": usernames.get(e["user_id"], "Unknown"),
+            "gold": e["total_gold"]
+        }
         for i, e in enumerate(entries[:limit])
     ]
     return {"leaderboard": leaderboard, "type": "friends", "limit": limit}

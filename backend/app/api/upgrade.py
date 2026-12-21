@@ -24,6 +24,32 @@ class BuyUpgradeRequest(BaseModel):
     user_id: str | None = None  # ignored — identity comes from the token
 
 
+@router.get("/catalog", summary="Get upgrade catalog", tags=["upgrade"])
+async def get_upgrade_catalog(
+    db: Session = Depends(get_session),
+):
+    """Return all available upgrades with their properties."""
+    ensure_catalog_rows(db)
+    stmt = select(UpgradeType)
+    result = db.execute(stmt)
+    upgrades = result.scalars().all()
+
+    return {
+        "upgrades": [
+            {
+                "id": str(ut.id),
+                "name": ut.name,
+                "description": ut.description or "",
+                "cost": ut.cost,
+                "effect_type": ut.effect_type,
+                "effect_value": ut.effect_value,
+                "applies_to_building_types": ut.applies_to_building_types,
+            }
+            for ut in upgrades
+        ]
+    }
+
+
 @router.post("/buy", summary="Buy an upgrade", tags=["upgrade"])
 async def buy_upgrade(
     payload: BuyUpgradeRequest,
