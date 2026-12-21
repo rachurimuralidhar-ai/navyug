@@ -109,8 +109,8 @@ def get_current_user(
 
 
 @router.post("/register", status_code=201, summary="Register a new account")
-def register(payload: RegisterRequest, db: Session = Depends(get_session)):
-    """Create a new user account with a hashed password. Returns 201 + user."""
+def register(payload: RegisterRequest, db: Session = Depends(get_session), request: Request = None):
+    """Create a new user account with a hashed password. Returns 201 + user+tokens."""
     existing = db.execute(
         select(User).where((User.email == payload.email) | (User.username == payload.username))
     ).scalar_one_or_none()
@@ -134,10 +134,18 @@ def register(payload: RegisterRequest, db: Session = Depends(get_session)):
     db.commit()
     db.refresh(user)
 
+    access_token = _create_token(
+        user, timedelta(minutes=settings.access_token_expire_minutes), token_type="access"
+    )
+    refresh_token = _issue_refresh_token(db, user, request)
+
     return {
         "id": str(user.id),
         "username": user.username,
         "email": user.email,
+        "access_token": access_token,
+        "token_type": "bearer",
+        "refresh_token": refresh_token,
     }
 
 
